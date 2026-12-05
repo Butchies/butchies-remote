@@ -1,0 +1,31 @@
+name: Windows-Programm bauen
+on:
+  push:
+    branches: [main]
+    paths: ['pc/**', 'hub/**', '.github/workflows/pc-exe.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Version lesen
+        shell: bash
+        run: echo "APP_VERSION=$(cat pc/VERSION)" >> "$GITHUB_ENV"
+      - name: EXE bauen
+        shell: bash
+        run: |
+          pip install pyinstaller
+          cp pc/VERSION VERSION.txt
+          pyinstaller --onefile --windowed --name ButchiesRemote --paths hub --hidden-import butchies_hub \
+            --add-data "pc/ui;ui" --add-data "pc/VERSION;." --add-data "hub;hub" pc/butchies_remote_pc.py
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pc-v${{ env.APP_VERSION }}
+          name: Butchies Remote für Windows ${{ env.APP_VERSION }}
+          make_latest: false
+          files: dist/ButchiesRemote.exe

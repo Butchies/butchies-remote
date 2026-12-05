@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Butchies Remote</title>
+<style>
+:root{--b1:#1d4ed8;--b2:#0ea5e9;--b3:#38bdf8;--bg:#f8fbff;--ink:#0f2547;--mut:#6b7f9e;--line:#dbe7f7;--ok:#16a34a;--bad:#dc2626}
+*{box-sizing:border-box;margin:0}body{font:15px/1.4 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100vh;display:flex}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#splash{position:fixed;inset:0;background:var(--bg);z-index:9;display:grid;place-items:center;animation:sp 2.8s forwards}
+@keyframes sp{0%,75%{opacity:1}100%{opacity:0;visibility:hidden}}
+#splash b{position:absolute;bottom:22%;font-size:26px;color:var(--b1)}
+aside{width:200px;background:#fff;border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:4px}
+aside h1{font-size:17px;color:var(--b1);padding:6px 10px 12px}
+aside a{padding:9px 12px;border-radius:10px;cursor:pointer;color:var(--mut)}aside a.on,aside a:hover{background:#1d4ed81a;color:var(--b1)}
+aside small{margin-top:auto;color:var(--mut);padding:6px 10px}
+main{flex:1;overflow:auto;display:flex;flex-direction:column}
+.top{background:linear-gradient(90deg,var(--b1),var(--b2));color:#fff;padding:14px 22px;font-size:18px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.top span{font-size:12px;font-weight:400;opacity:.9;display:flex;align-items:center;gap:6px}.dot{width:9px;height:9px;border-radius:50%;background:#4ade80;animation:pl 1.6s infinite}
+@keyframes pl{0%{box-shadow:0 0 0 0 #4ade8099}100%{box-shadow:0 0 0 9px #4ade8000}}
+#v{padding:16px 22px;display:grid;gap:12px;align-content:start;max-width:820px;width:100%}
+.c{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;animation:up .4s both}@keyframes up{from{opacity:0;transform:translateY(10px)}}
+.r{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap}
+.chip{font-size:12px;padding:2px 10px;border-radius:99px;background:var(--line);color:var(--mut);font-weight:600}.chip.ok{background:#16a34a22;color:var(--ok)}
+.bar{height:9px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0 3px}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--b1),var(--b3));transition:width .8s}
+button{font:inherit;border:0;border-radius:10px;padding:8px 14px;background:var(--b1);color:#fff;cursor:pointer;margin:6px 6px 0 0}button.g{background:var(--line);color:var(--ink)}button.x{background:var(--bad)}
+input{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;width:100%;margin:4px 0;color:var(--ink)}
+.m{color:var(--mut);font-size:13px}.k{font-weight:700;color:var(--b1);font-size:12px;margin-top:6px}.err{color:var(--bad);min-height:20px}
+#chat{display:flex;flex-direction:column;height:calc(100vh - 140px)}#msgs{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:4px}
+.b{max-width:75%;padding:8px 12px;border-radius:16px;white-space:pre-wrap;border:1px solid var(--line);background:#fff;align-self:flex-start}.b.me{background:var(--b1);color:#fff;align-self:flex-end;border-color:var(--b1)}
+table{width:100%;border-collapse:collapse}td{padding:6px 4px;border-bottom:1px solid var(--line)}
+</style></head><body>
+<div id="splash"><canvas id="cv" width="500" height="400"></canvas><b>Butchies Remote</b></div>
+<aside><h1>◉ Butchies Remote</h1>
+<a data-t="home">▦ Übersicht</a><a data-t="vc">🎞 Converter</a><a data-t="es">🎵 Encode Studio</a><a data-t="ki">🧠 KI Studio</a><a data-t="chat">💬 KI-Chat</a><a data-t="hub">🖥 Hub-Zentrale</a><a data-t="set">⚙ Verbindung</a><small id="ver"></small></aside>
+<main><div class="top"><div id="ttl">Übersicht</div><span><i class="dot"></i><i id="st">verbunden</i></span></div><div id="v"></div></main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let C={},D=null,tab="home",hist=[],busy=false,LH=null,HUBMSG="";
+// Start-Animation + Klang
+(function(){const x=$("#cv").getContext("2d"),t0=performance.now();(function f(){const t=(performance.now()-t0)/1000;x.clearRect(0,0,500,400);
+[["#1d4ed8",110],["#0ea5e9",80],["#38bdf8",50]].forEach((r,i)=>{x.save();x.translate(250,170);x.rotate(t*(i%2?-1:1)*(1+i*.5));x.strokeStyle=r[0];x.lineWidth=11;x.shadowColor=r[0];x.shadowBlur=22;x.beginPath();x.arc(0,0,r[1],0,Math.PI*1.6);x.stroke();x.restore()});if(t<3)requestAnimationFrame(f)})();
+try{const A=new AudioContext();[523,659,784].forEach((fr,i)=>{const o=A.createOscillator(),g=A.createGain();o.frequency.value=fr;g.gain.setValueAtTime(.0001,A.currentTime+i*.15);g.gain.exponentialRampToValueAtTime(.12,A.currentTime+i*.15+.05);g.gain.exponentialRampToValueAtTime(.0001,A.currentTime+i*.15+1);o.connect(g);g.connect(A.destination);o.start(A.currentTime+i*.15);o.stop(A.currentTime+i*.15+1.1)})}catch(e){}})();
+async function j(url,body){const r=await fetch(url,body===undefined?{}:{method:"POST",body:JSON.stringify(body)});let d={};try{d=await r.json()}catch(e){}if(r.status>=400){const e=new Error(d.message||d.error||"Fehler");e.code=d.error;throw e}return d}
+const hub=(p,b)=>j("/x/hub"+p,b);
+function eta(s){const m=Math.floor(s/60);return m<1?"unter 1 Min":m<60?m+" Min":Math.floor(m/60)+" Std "+m%60+" Min"}
+const gb=b=>(b/1e9).toFixed(1)+" GB",NM={vc:"🎞 Video Converter AI",es:"🎵 Encode Studio AI",ki:"🧠 KI Studio"};
+const bar=p=>`<div class="bar"><i style="width:${Math.max(0,Math.min(100,p||0))}%"></i></div>`;
+function card(k,det){const p=(D?.programs||[]).find(x=>x.kind===k);if(!p)return`<div class="c"><b>${NM[k]}</b><div class="m">Noch nicht verbunden. Im Programm „Handy-Fernzugriff“ einschalten, dann hier freigeben.</div></div>`;
+const s=p.status||{},id=esc(p.id);let h=`<div class="c"><div class="r"><b>${NM[k]}</b><span class="chip ${p.online?"ok":""}">${p.online?"Online":"Aus / schläft"}</span></div>`;
+if(!p.online){h+=`<div class="m">Das Programm meldet sich gerade nicht.</div>${p.mac?`<button onclick="wake('${id}')">PC aufwecken</button>`:""}`;return h+"</div>"}
+if(k==="vc"){const r=s.running||[];h+=`<div class="k">${r.length?"WIRD UMGEWANDELT":"NICHTS ZU TUN"}</div>`+r.map(x=>`<div>${esc(x.name)} · ${Math.round(x.pct)} %${bar(x.pct)}<div class="m">${x.eta!=null?"noch ca. "+eta(x.eta):""}</div></div>`).join("");
+if(det)h+=`<button onclick="cmd('${id}','${s.paused?"resume":"pause"}')">${s.paused?"Weiter":"Pausieren"}</button><button class="x" onclick="ask('${id}','cancel')">Abbrechen</button><div class="k">WARTESCHLANGE · ${(s.waiting||[]).length}</div>${(s.waiting||[]).slice(0,15).map(x=>`<div>${esc(x.name)}</div>`).join("")}<div class="m">Fertig: ${s.done||0} · Fehler: ${s.errors||0}</div><button class="g" onclick="cmd('${id}','clear')">Fertige aufräumen</button>`}
+else if(k==="es"){const run=s.state==="läuft";h+=`<div class="k">${run?"WIRD ERSTELLT":"NICHTS ZU TUN"}</div>`+(run?`<div>${esc(s.title)} · ${Math.round(s.pct||0)} %${bar(s.pct)}<div class="m">${esc(s.phase||"")}${s.eta!=null?" · noch ca. "+eta(s.eta):""}</div></div>`:"");
+if(det)h+=`<button class="x" onclick="ask('${id}','cancel')">Abbrechen</button><div class="k">ZULETZT FERTIG</div>${(s.done||[]).slice(0,10).map(x=>`<div>✅ ${esc(x.out)}</div>`).join("")}<button class="g" onclick="cmd('${id}','clear')">Liste aufräumen</button>`}
+else{const m=s.mem_total?s.mem_used/s.mem_total*100:0;h+=`<div>Prozessor ${Math.round(s.cpu||0)} %${bar(s.cpu)}</div><div>Speicher ${gb(s.mem_used||0)} von ${gb(s.mem_total||0)}${bar(m)}</div><div class="m">Modell: ${esc(s.model||"–")} · Temperatur ${s.temp!=null?Math.round(s.temp)+" °C":"–"}</div><button onclick="go('chat')">💬 KI-Chat</button>`+(det?`<button class="g" onclick="ask('${id}','sleep')">Mini-PC schlafen legen</button>`:"")}
+return h+"</div>"}
+async function cmd(id,c){try{await hub("/api/cmd",{id,cmd:c});poll()}catch(e){alert(e.message)}}
+function ask(id,c){if(confirm({cancel:"Wirklich abbrechen?",sleep:"Mini-PC schlafen legen?"}[c]))cmd(id,c)}
+async function wake(id){try{await hub("/api/wake",{id});alert("Weck-Signal gesendet")}catch(e){alert(e.message)}}
+async function approve(id){try{await hub("/api/approve",{id,on:true});poll()}catch(e){alert(e.message)}}
+function go(t){tab=t;draw()}document.querySelectorAll("aside a").forEach(a=>a.onclick=()=>go(a.dataset.t));
+function login(msg,code){$("#v").innerHTML=`<div class="c"><h2>Anmelden</h2><div class="m">Beim Hub auf dem NAS (oder diesem PC)</div><input id="h" placeholder="Hub-Adresse, z. B. 192.168.178.20:8099" value="${esc(C.hub||"")}"><input id="u" placeholder="Benutzername" value="${esc(C.user||"")}"><input id="p" type="password" placeholder="Passwort">${code?'<input id="cd" placeholder="2-Schritt-Code">':""}<div class="err" id="e">${esc(msg||"")}</div><button id="go">Anmelden</button></div>`;
+$("#go").onclick=async()=>{let h=$("#h").value.trim();if(h&&!/^https?:/.test(h))h="http://"+h;await j("/x/cfg",{hub:h});
+let dev=C.dev;if(!dev){dev=crypto.randomUUID();await j("/x/cfg",{dev})}$("#e").textContent="Melde an …";
+try{const r=await hub("/api/login",{user:$("#u").value.trim(),password:$("#p").value,device:dev,devname:"Windows-PC",code:code?$("#cd").value:undefined});C=await j("/x/cfg",{token:r.token,user:r.user});poll()}
+catch(e){if(e.code==="code")return login("Bitte den 2-Schritt-Code eingeben.",true);$("#e").textContent=e.message}}}
+async function poll(){clearTimeout(poll.t);try{D=await hub("/api/overview");$("#st").textContent="verbunden";HUBMSG=""}catch(e){if(e.code==="login"){C=await j("/x/cfg",{token:""});return login("Bitte anmelden.")}$("#st").textContent="Hub nicht erreichbar";}
+if(tab!=="chat"&&tab!=="hub"||tab==="hub")draw(true);poll.t=setTimeout(poll,3000)}
+async function draw(soft){document.querySelectorAll("aside a").forEach(a=>a.classList.toggle("on",a.dataset.t===tab));$("#ttl").textContent=({home:"Übersicht",vc:"Video Converter",es:"Encode Studio",ki:"KI Studio",chat:"KI-Chat",hub:"Hub-Zentrale",set:"Verbindung"})[tab];
+if(!C.token&&tab!=="hub"){return login()}
+if(tab==="chat"){if(!soft)chat();return}if(tab==="hub"){return hubUI(soft)}
+if(tab==="set"){$("#v").innerHTML=`<div class="c"><b>Verbindung</b><div class="m">Hub: ${esc(C.hub)}<br>Benutzer: ${esc(C.user)}</div><button class="x" id="lo">Abmelden</button></div>`;$("#lo").onclick=async()=>{try{await hub("/api/logout",{})}catch(e){}C=await j("/x/cfg",{token:"",ki:""});login()};return}
+if(!D)return;const pend=(D.pending||[]).map(p=>`<div class="c"><b>Neues Programm gefunden</b><div class="m">${esc(p.name)}</div><button onclick="approve('${esc(p.id)}')">Freigeben</button></div>`).join("");
+$("#v").innerHTML=pend+(tab==="home"?["vc","es","ki"].map(k=>card(k,false)).join(""):card(tab,true))}
+// KI-Chat
+function chat(){$("#v").innerHTML=`<div id="chat"><div id="msgs"></div><div class="r" style="flex-wrap:nowrap"><input id="in" placeholder="Nachricht …"><button id="snd">Senden</button></div></div>`;const M=$("#msgs");hist.forEach(m=>bub(m.content,m.role==="user"));
+function bub(t,me){const d=document.createElement("div");d.className="b"+(me?" me":"");d.textContent=t;M.appendChild(d);M.scrollTop=1e9;return d}
+async function kilogin(){const pw=prompt("KI-Passwort (nur einmal nötig):");if(!pw)return false;const r=await fetch("/x/ki/api/login",{method:"POST",body:JSON.stringify({password:pw})});if(r.status!==200){alert("Passwort falsch oder KI nicht erreichbar");return false}
+C=await j("/x/cfg");return true}
+async function send(){const t=$("#in").value.trim();if(!t||busy)return;$("#in").value="";busy=true;bub(t,true);hist.push({role:"user",content:t});const o=bub("…",false);
+try{let r=await fetch("/x/ki/api/chat",{method:"POST",body:JSON.stringify({messages:hist})});if(r.status===401){o.textContent="Bitte KI-Passwort eingeben …";if(await kilogin())r=await fetch("/x/ki/api/chat",{method:"POST",body:JSON.stringify({messages:hist})});else{hist.pop();busy=false;return}}
+if(!r.ok)throw new Error("Fehler "+r.status);const rd=r.body.getReader(),dc=new TextDecoder();let buf="",all="";
+for(;;){const{value,done}=await rd.read();if(done)break;buf+=dc.decode(value,{stream:true});let i;while((i=buf.indexOf("\n"))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!l.startsWith("data:"))continue;const p=l.slice(5).trim();if(p==="[DONE]")continue;
+try{const t2=JSON.parse(p).choices[0].delta.content||"";if(t2){all+=t2;o.textContent=all;M.scrollTop=1e9}}catch(e){}}}
+hist.push({role:"assistant",content:all})}catch(e){o.textContent="Die KI ist nicht erreichbar (schläft der Mini-PC?) "+e.message;hist.pop()}busy=false}
+$("#snd").onclick=send;$("#in").onkeydown=e=>{if(e.key==="Enter")send()}}
+// Hub-Zentrale (Hub läuft auf diesem PC)
+async function hubUI(soft){try{LH=await j("/x/lh/state")}catch(e){return}if(soft&&document.activeElement&&document.activeElement.tagName==="INPUT")return;
+const L=LH;$("#v").innerHTML=`<div class="c"><div class="r"><b>Hub auf diesem PC</b><span class="chip ${L.running?"ok":""}">${L.running?"läuft":"aus"}</span></div><div class="m">Der Hub verbindet die Programme mit Handy und PC. Ports: ${L.port} (Hub), ${L.ki_port} (KI-Chat). Hub-Schlüssel für die Programme:</div><input readonly value="${esc(L.key)}" onclick="this.select()">
+<button onclick="lh('${L.running?"stop":"start"}')">${L.running?"Hub anhalten":"Hub starten"}</button>
+<label class="m"><input type="checkbox" style="width:auto" ${L.autostart?"checked":""} onchange="lh('autostart',{on:this.checked})"> beim Windows-Start im Hintergrund starten</label>
+<label class="m" style="display:block"><input type="checkbox" style="width:auto" ${L.approval?"checked":""} onchange="lh('approval',{on:this.checked})"> neue Handys erst freigeben</label>${HUBMSG?`<div class="err">${esc(HUBMSG)}</div>`:""}</div>
+<div class="c"><b>Benutzer</b><table>${L.users.map(u=>`<tr><td>${esc(u.name)} ${u.totp?'<span class="chip ok">2-Schritt</span>':""}</td><td align=right><button class="g" onclick="lh('totp',{name:'${esc(u.name)}'})">2-Schritt-Code</button><button class="x" onclick="if(confirm('Löschen?'))lh('deluser',{name:'${esc(u.name)}'})">Löschen</button></td></tr>`).join("")||'<tr><td class="m">noch keiner</td></tr>'}</table>
+<input id="nn" placeholder="Neuer Benutzername"><input id="np" type="password" placeholder="Passwort (mind. 8 Zeichen)"><button onclick="lh('adduser',{name:$('#nn').value,password:$('#np').value})">Benutzer anlegen</button></div>
+<div class="c"><b>Handys</b><table>${L.devices.map(d=>`<tr><td>${esc(d.name)} <span class="m">${esc(d.id.slice(0,8))}</span></td><td align=right>${d.approved?'<span class="chip ok">freigegeben</span>':`<button onclick="lh('approve',{id:'${esc(d.id)}'})">Freigeben</button>`}</td></tr>`).join("")||'<tr><td class="m">noch keins</td></tr>'}</table></div>
+<div class="c"><b>Verbundene Programme</b><table>${[...L.programs.programs,...L.programs.pending].map(p=>`<tr><td>${esc(p.name)} <span class="m">${esc(p.kind)}</span></td><td align=right><span class="chip ${p.online?"ok":""}">${p.online?"online":"offline"}</span></td></tr>`).join("")||'<tr><td class="m">noch keine</td></tr>'}</table></div>`}
+async function lh(a,d){try{const r=await j("/x/lh/"+a,d||{});if(a==="start"||a==="stop")await j("/x/cfg",{hub_on:a==="start"});if(a==="totp")HUBMSG="Geheimnis für die Authenticator-App: "+r.secret;else HUBMSG=""}catch(e){HUBMSG=e.message}hubUI()}
+(async()=>{C=await j("/x/cfg");$("#ver").textContent="Version "+C.version;setInterval(()=>fetch("/x/ping"),4000);
+LH=await j("/x/lh/state").catch(()=>null);if(!C.token&&LH&&LH.running&&!C.hub){C=await j("/x/cfg",{hub:"http://127.0.0.1:"+LH.port})}
+if(C.token)poll();else{tab=LH&&!LH.users.length?"hub":"home";draw()}})();
+</script></body></html>
